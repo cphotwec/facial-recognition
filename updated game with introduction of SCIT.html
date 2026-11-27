@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>表情辨識小挑戰 - 攤位互動遊戲</title>
+    <style>
+        :root {
+            --primary: #3498DB;
+            --success: #2ECC71;
+            --warning: #F39C12;
+            --danger: #E74C3C;
+            --bg: #F4F7F6;
+        }
+
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg);
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: #2C3E50;
+            margin-bottom: 8px;
+            font-size: 2.2rem;
+        }
+
+        .instructions {
+            color: #555;
+            font-size: 1.05rem;
+        }
+
+        .game-container {
+            max-width: 950px;
+            width: 100%;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            border: 2px solid #E0E0E0;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .img-container {
+            width: 100%;
+            height: 240px;
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: #EAEAEA;
+            margin-bottom: 12px;
+        }
+
+        .img-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            font-size: 1rem;
+            border-radius: 6px;
+            border: 1px solid #CCC;
+            outline: none;
+            cursor: pointer;
+            background-color: #fff;
+        }
+
+        select:focus {
+            border-color: var(--primary);
+        }
+
+        .btn-submit {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: white;
+            background-color: var(--primary);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-submit:hover {
+            background-color: #2980B9;
+        }
+
+        /* 彈窗樣式 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .score-display {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+        
+        .btn-close {
+            padding: 12px 24px;
+            background-color: #333;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 15px;
+        }
+
+        /* 答案與解析樣式 */
+        .explanation {
+            display: none;
+            margin-top: 12px;
+            padding: 12px;
+            background-color: #F8F9FA;
+            border-left: 4px solid var(--primary);
+            text-align: left;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .correct-answer {
+            font-weight: bold;
+            color: #27AE60;
+            margin-bottom: 6px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: white;
+            margin-bottom: 8px;
+        }
+        .badge-correct { background-color: var(--success); }
+        .badge-wrong { background-color: var(--danger); }
+
+        /* SCIT 說明段落 */
+        .scit-info {
+            display: none;
+            max-width: 950px;
+            width: 100%;
+            margin-top: 30px;
+            padding: 20px 25px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            line-height: 1.7;
+            color: #444;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+        .scit-info h3 {
+            margin-top: 0;
+            color: #2C3E50;
+            font-size: 1.25rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>表情辨識大挑戰</h1>
+        <p class="instructions">請仔細觀察每張照片中的眉毛、眼睛與嘴巴細節，選擇最符合的表情！</p>
+    </header>
+
+    <div class="game-container">
+        <div class="grid" id="gameGrid"></div>
+        <button class="btn-submit" onclick="submitAnswers()">提交答案</button>
+    </div>
+
+    <!-- SCIT 說明段落（提交後才顯示） -->
+    <div class="scit-info" id="scitInfo">
+        <h3>關於社交認知互動訓練（SCIT）</h3>
+        <p>社交認知互動訓練（Social Cognition Interactive Training，簡稱 SCIT）是一種旨在提升解讀社交線索、理解他人心智能力以做出相應的社交行為的訓練。其中，情緒辨識（Emotional Recognition）是當中的核心單元，主要透過引導參加者觀察他人的面部表情、肢體語言以及微細的情感線索，協助他們更準確地分辨喜、怒、哀、樂、恐懼、驚訝及厭惡等基本與複雜情緒，從而加強對他人內心感受的敏感度，提升日常人際互動的溝通成效。</p>
+    </div>
+
+    <!-- 彈窗分數結果 -->
+    <div class="modal-overlay" id="resultModal">
+        <div class="modal">
+            <h2>測驗結果</h2>
+            <div class="score-display" id="modalScore">0 / 7</div>
+            <p id="modalFeedback" style="font-size: 1.2rem; font-weight: bold;"></p>
+            <button class="btn-close" onclick="closeModal()">查看答案與解析</button>
+        </div>
+    </div>
+
+    <script>
+        // 題目資料（包含圖片檔名與具體微表情特徵）
+        const questions = [
+            {
+                id: 1,
+                image: "happy.jpg.jpg",
+                correct: "快樂",
+                explanation: "嘴角上揚並露出牙齒，雙頰肌肉提升，眼睛微瞇且帶有些微笑意。"
+            },
+            {
+                id: 2,
+                image: "angry.jpg.jpg",
+                correct: "憤怒",
+                explanation: "雙眉緊鎖壓低（皺眉），眼神直視且非常銳利，嘴唇緊閉呈一條直線。"
+            },
+            {
+                id: 3,
+                image: "upset.jpg.jpg",
+                correct: "悲傷",
+                explanation: "眼神向下垂落且避開視線，嘴角微微向下，整體面部肌肉呈現放鬆下垂的沮喪感。"
+            },
+            {
+                id: 4,
+                image: "scared.jpg.jpg",
+                correct: "恐懼",
+                explanation: "眉毛向上抬起，雙眼張大露出眼白，嘴巴張大，身體靠後。"
+            },
+            {
+                id: 5,
+                image: "disgust.jpg.jpg",
+                correct: "厭惡",
+                explanation: "雙眼微微瞇起，鼻翼與鼻樑處出現皺褶，嘴角下壓表現出排斥感。"
+            },
+            {
+                id: 6,
+                image: "surprise.jpg.jpg",
+                correct: "驚訝",
+                explanation: "雙眉顯著高舉，眼睛張得極大，下巴自然下垂並張開嘴巴。"
+            },
+            {
+                id: 7,
+                image: "guilt.jpg.jpg",
+                correct: "羞愧",
+                explanation: "頭部微低，雙眼垂視避開正面接觸，嘴唇微抿，呈現不安與自省的狀態。"
+            }
+        ];
+
+        const rawOptions = ["快樂", "憤怒", "悲傷", "恐懼", "厭惡", "驚訝", "羞愧"];
+
+        // 隨機洗牌函式 (Fisher-Yates Shuffle)
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        let currentQuestions = [];
+
+        function initGame() {
+            const grid = document.getElementById('gameGrid');
+            grid.innerHTML = '';
+
+            // 1. 隨機打亂題目順序
+            currentQuestions = shuffleArray(questions);
+
+            currentQuestions.forEach((q, index) => {
+                // 2. 隨機打亂每個下拉選單的選項順序
+                const randomizedOptions = shuffleArray(rawOptions);
+
+                const card = document.createElement('div');
+                card.className = 'card';
+
+                card.innerHTML = `
+                    <div>
+                        <div id="status-${index}"></div>
+                        <div class="img-container">
+                            <img src="${q.image}" alt="表情 ${index + 1}" onerror="this.onerror=null; this.src='https://via.placeholder.com/250x240?text=照片檔案無法載入';">
+                        </div>
+                    </div>
+                    <div>
+                        <select id="select-${index}">
+                            <option value="">-- 請選擇表情 --</option>
+                            ${randomizedOptions.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                        </select>
+                        <div class="explanation" id="exp-${index}">
+                            <div class="correct-answer">正確答案：${q.correct}</div>
+                            <div><b>特徵解析：</b>${q.explanation}</div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function submitAnswers() {
+            let score = 0;
+
+            currentQuestions.forEach((q, index) => {
+                const select = document.getElementById(`select-${index}`);
+                const userAns = select.value;
+                const statusDiv = document.getElementById(`status-${index}`);
+                const expDiv = document.getElementById(`exp-${index}`);
+
+                select.disabled = true;
+
+                if (userAns === q.correct) {
+                    score++;
+                    statusDiv.innerHTML = `<span class="status-badge badge-correct">✓ 正確</span>`;
+                } else {
+                    statusDiv.innerHTML = `<span class="status-badge badge-wrong">✗ 錯誤</span>`;
+                }
+
+                expDiv.style.display = 'block';
+            });
+
+            // 顯示 SCIT 說明段落
+            document.getElementById('scitInfo').style.display = 'block';
+
+            // 根據分數顯示評價
+            let feedback = "";
+            let color = "";
+            if (score === 7) {
+                feedback = "表現優異！您是微表情大師！👏";
+                color = "var(--success)";
+            } else if (score >= 4) {
+                feedback = "表現尚可！大部分表情都答對了！👍";
+                color = "var(--warning)";
+            } else {
+                feedback = "有待改善！查看下方解析，幫助您更了解微表情喔！💪";
+                color = "var(--danger)";
+            }
+
+            document.getElementById('modalScore').innerText = `${score} / 7`;
+            document.getElementById('modalScore').style.color = color;
+            document.getElementById('modalFeedback').innerText = feedback;
+            document.getElementById('modalFeedback').style.color = color;
+            document.getElementById('resultModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('resultModal').style.display = 'none';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
